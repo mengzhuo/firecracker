@@ -12,7 +12,7 @@ use crate::vmm_config::machine_config::{MachineConfig, MachineConfigUpdate};
 pub const DEFAULT_BOOT_ARGS: &str = "reboot=k panic=1 pci=off";
 #[cfg(target_arch = "x86_64")]
 pub const DEFAULT_KERNEL_IMAGE: &str = "test_elf.bin";
-#[cfg(target_arch = "aarch64")]
+#[cfg(any(target_arch = "aarch64", target_arch = "riscv64"))]
 pub const DEFAULT_KERNEL_IMAGE: &str = "test_pe.bin";
 #[cfg(target_arch = "x86_64")]
 pub const NOISY_KERNEL_IMAGE: &str = "test_noisy_elf.bin";

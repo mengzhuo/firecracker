@@ -128,6 +128,7 @@ pub struct DeviceManager {
 
 impl DeviceManager {
     // Adds `O_NONBLOCK` to the stdout flags.
+    #[cfg_attr(not(target_arch = "aarch64"), allow(dead_code))]
     fn set_stdout_nonblocking() {
         // SAFETY: Call is safe since parameters are valid.
         let flags = unsafe { libc::fcntl(libc::STDOUT_FILENO, libc::F_GETFL, 0) };
@@ -143,6 +144,7 @@ impl DeviceManager {
     }
 
     /// Sets up the serial device.
+    #[cfg_attr(not(target_arch = "aarch64"), allow(dead_code))]
     fn setup_serial_device(
         event_manager: &mut EventManager,
         output: Option<&PathBuf>,
@@ -193,6 +195,10 @@ impl DeviceManager {
                     .into(),
             )
         }
+        #[cfg(target_arch = "riscv64")]
+        {
+            None
+        }
     }
 
     #[cfg(target_arch = "x86_64")]
@@ -226,7 +232,7 @@ impl DeviceManager {
         Ok(legacy_devices)
     }
 
-    #[cfg_attr(target_arch = "aarch64", allow(unused))]
+    #[cfg_attr(any(target_arch = "aarch64", target_arch = "riscv64"), allow(unused))]
     pub fn new(
         event_manager: &mut EventManager,
         vcpus_exit_evt: &EventFd,

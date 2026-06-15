@@ -7,7 +7,7 @@ use vmm::rpc_interface::VmmAction;
 
 use super::super::parsed_request::{ParsedRequest, RequestError};
 use super::Body;
-#[cfg(target_arch = "aarch64")]
+#[cfg(not(target_arch = "x86_64"))]
 use super::StatusCode;
 
 // The names of the members from this enum must precisely correspond (as a string) to the possible
@@ -38,15 +38,19 @@ pub(crate) fn parse_put_actions(body: &Body) -> Result<ParsedRequest, RequestErr
         ActionType::FlushMetrics => Ok(ParsedRequest::new_sync(VmmAction::FlushMetrics)),
         ActionType::InstanceStart => Ok(ParsedRequest::new_sync(VmmAction::StartMicroVm)),
         ActionType::SendCtrlAltDel => {
-            // SendCtrlAltDel not supported on aarch64.
-            #[cfg(target_arch = "aarch64")]
-            return Err(RequestError::Generic(
-                StatusCode::BadRequest,
-                "SendCtrlAltDel does not supported on aarch64.".to_string(),
-            ));
-
+            // SendCtrlAltDel not supported on non-x86_64.
             #[cfg(target_arch = "x86_64")]
-            Ok(ParsedRequest::new_sync(VmmAction::SendCtrlAltDel))
+            {
+                Ok(ParsedRequest::new_sync(VmmAction::SendCtrlAltDel))
+            }
+            #[cfg(not(target_arch = "x86_64"))]
+            {
+                Err(RequestError::Generic(
+                    StatusCode::BadRequest,
+                    "SendCtrlAltDel is not supported on this architecture."
+                        .to_string(),
+                ))
+            }
         }
     }
 }

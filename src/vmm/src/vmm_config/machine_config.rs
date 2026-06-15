@@ -269,6 +269,7 @@ impl MachineConfig {
         let cpu_template = match update.cpu_template {
             None => self.cpu_template.clone(),
             Some(StaticCpuTemplate::None) => None,
+            #[allow(unreachable_patterns)]
             Some(other) => Some(CpuTemplateType::Static(other)),
         };
 

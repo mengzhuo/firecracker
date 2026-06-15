@@ -19,6 +19,8 @@ use vmm_sys_util::sock_ctrl_msg::ScmSocket;
 
 #[cfg(target_arch = "aarch64")]
 use crate::arch::aarch64::vcpu::get_manufacturer_id_from_host;
+#[cfg(target_arch = "riscv64")]
+use crate::arch::riscv64::vcpu::get_manufacturer_id_from_host;
 use crate::builder::{self, BuildMicrovmFromSnapshotError};
 use crate::cpu_config::templates::StaticCpuTemplate;
 #[cfg(target_arch = "x86_64")]
@@ -281,7 +283,37 @@ pub fn validate_cpu_manufacturer_id(microvm_state: &MicrovmState) {
         }
     }
 }
-/// Error type for [`snapshot_state_sanity_check`].
+/// Validate that Snapshot Manufacturer ID matches
+/// the one from the Host
+///
+/// The manufacturer ID for the Snapshot is taken from each VCPU state.
+/// On RISC-V, the manufacturer ID is derived from the mvendorid config register.
+#[cfg(target_arch = "riscv64")]
+pub fn validate_cpu_manufacturer_id(microvm_state: &MicrovmState) {
+    let host_cpu_id = get_manufacturer_id_from_host();
+    let snapshot_cpu_id = microvm_state.vcpu_states[0].regs.manifacturer_id();
+    match (host_cpu_id, snapshot_cpu_id) {
+        (Some(host_id), Some(snapshot_id)) => {
+            info!("Host CPU manufacturer ID: {host_id:?}");
+            info!("Snapshot CPU manufacturer ID: {snapshot_id:?}");
+            if host_id != snapshot_id {
+                warn!("Host CPU manufacturer ID differs from the snapshotted one");
+            }
+        }
+        (Some(host_id), None) => {
+            info!("Host CPU manufacturer ID: {host_id:?}");
+            warn!("Snapshot CPU manufacturer ID: couldn't get from the snapshot");
+        }
+        (None, Some(snapshot_id)) => {
+            warn!("Host CPU manufacturer ID: couldn't get from the host");
+            info!("Snapshot CPU manufacturer ID: {snapshot_id:?}");
+        }
+        (None, None) => {
+            warn!("Host CPU manufacturer ID: couldn't get from the host");
+            warn!("Snapshot CPU manufacturer ID: couldn't get from the snapshot");
+        }
+    }
+}
 #[derive(Debug, thiserror::Error, displaydoc::Display, PartialEq, Eq)]
 pub enum SnapShotStateSanityCheckError {
     /// No memory region defined.
